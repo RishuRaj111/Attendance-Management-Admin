@@ -1,0 +1,6 @@
+node_modules/
+.env
+
+# Generated payouts/pdfs should not be committed
+storage/payslips/*
+!storage/payslips/.gitkeep
