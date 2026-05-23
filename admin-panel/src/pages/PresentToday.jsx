@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
 import {
+  Alert,
   Box,
+  Chip,
   Paper,
+  Stack,
   Typography,
   Table,
   TableHead,
@@ -45,14 +48,17 @@ export default function PresentToday() {
 
   return (
     <Box>
-      <Typography variant="h5" mb={3}>
-        Present Today ({total})
-      </Typography>
-
+      <Stack spacing={1} mb={3}>
+        <Typography variant="h5">Present Today</Typography>
+        <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Chip label={`Employees: ${total}`} color="success" variant="outlined" />
+          <Chip label="Live attendance" variant="outlined" />
+        </Stack>
+      </Stack>
       {error && (
-        <Typography color="error" mb={3}>
+        <Alert severity="error" sx={{ mb: 3 }}>
           {error}
-        </Typography>
+        </Alert>
       )}
 
       <Paper elevation={3} sx={{ p: 2 }}>
@@ -71,7 +77,12 @@ export default function PresentToday() {
 
           <TableBody>
             {employees.map((emp) => (
-              <TableRow key={emp.id}>
+              <TableRow
+                key={emp.id}
+                sx={{
+                  "&:nth-of-type(odd)": { backgroundColor: "rgba(0, 0, 0, 0.015)" },
+                }}
+              >
                 <TableCell>{emp.id}</TableCell>
                 <TableCell>
                   <Box display="flex" alignItems="center" gap={1}>
@@ -83,7 +94,9 @@ export default function PresentToday() {
                 <TableCell>
                   {emp.unit_name} ({emp.unit_code})
                 </TableCell>
-                <TableCell>{emp.todayStatus}</TableCell>
+                <TableCell>
+                  <Chip label={emp.todayStatus || "Unknown"} size="small" color="success" variant="outlined" />
+                </TableCell>
                 <TableCell>
                   {emp.checkIn ? new Date(emp.checkIn).toLocaleTimeString() : "-"}
                 </TableCell>

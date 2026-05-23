@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import {
   Box,
   Button,
+  Chip,
   TextField,
   MenuItem,
   Paper,
@@ -12,6 +13,9 @@ import {
   TableRow,
   TableCell,
   TableBody,
+  Stack,
+  Alert,
+  CircularProgress,
 } from "@mui/material";
 
 import axiosInstance from "../api/axiosInstance";
@@ -24,10 +28,14 @@ export default function UnitMonthlyAttendance() {
 
   const [dates, setDates] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const fetchAttendance = async () => {
     if (!unit || !month || !year) return;
 
+    setLoading(true);
+    setError("");
     try {
       const res = await axiosInstance.get(
         `/api/admin/unit/${unit}/attendance?month=${month}&year=${year}`
@@ -37,6 +45,9 @@ export default function UnitMonthlyAttendance() {
       setEmployees(res.data.employees);
     } catch (err) {
       console.error("Error fetching unit attendance", err);
+      setError(err.response?.data?.message || "Failed to load unit attendance.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -64,51 +75,73 @@ export default function UnitMonthlyAttendance() {
 
   return (
     <Box>
-      <Typography variant="h5" mb={3}>
-        Unit-wise Monthly Attendance
-      </Typography>
+      <Stack spacing={1} mb={3}>
+        <Typography variant="h5">Unit-wise Monthly Attendance</Typography>
+        <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Chip label="Attendance matrix" color="primary" variant="outlined" />
+          <Chip label={unit || "No unit selected"} variant="outlined" />
+          <Chip label={month && year ? `${month}/${year}` : "Select period"} variant="outlined" />
+        </Stack>
+      </Stack>
 
-      <Paper sx={{ p: 2, mb: 3, display: "flex", gap: 2 }}>
-        <TextField
-          label="Unit Code (PAT01)"
-          value={unit}
-          onChange={(e) => setUnit(e.target.value)}
-        />
+      <Paper sx={{ p: 2, mb: 3 }}>
+        <Stack spacing={2}>
+          <Typography variant="body2" color="text.secondary">
+            Generate a month view for any unit and export it to Excel when needed.
+          </Typography>
 
-        <TextField
-          select
-          label="Month"
-          sx={{ width: 120 }}
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-        >
-          {[...Array(12)].map((_, i) => (
-            <MenuItem key={i + 1} value={i + 1}>
-              {i + 1}
-            </MenuItem>
-          ))}
-        </TextField>
+          <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
+            <TextField
+              label="Unit Code (PAT01)"
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+              fullWidth
+            />
 
-        <TextField
-          label="Year"
-          sx={{ width: 120 }}
-          value={year}
-          onChange={(e) => setYear(e.target.value)}
-        />
+            <TextField
+              select
+              label="Month"
+              sx={{ minWidth: 140 }}
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+            >
+              {[...Array(12)].map((_, i) => (
+                <MenuItem key={i + 1} value={i + 1}>
+                  {i + 1}
+                </MenuItem>
+              ))}
+            </TextField>
 
-        <Button variant="contained" onClick={fetchAttendance}>
-          Generate
-        </Button>
+            <TextField
+              label="Year"
+              sx={{ minWidth: 140 }}
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+            />
+          </Stack>
 
-        {employees.length > 0 && (
-          <Button variant="outlined" color="success" onClick={downloadExcel}>
-            Download Excel
-          </Button>
-        )}
+          <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Button variant="contained" onClick={fetchAttendance} disabled={loading}>
+              {loading ? "Generating..." : "Generate"}
+            </Button>
+
+            {employees.length > 0 && (
+              <Button variant="outlined" color="success" onClick={downloadExcel}>
+                Download Excel
+              </Button>
+            )}
+          </Stack>
+
+          {error && <Alert severity="error">{error}</Alert>}
+        </Stack>
       </Paper>
 
       {/* TABLE */}
-      {employees.length > 0 && (
+      {loading ? (
+        <Paper sx={{ p: 3, textAlign: "center" }}>
+          <CircularProgress />
+        </Paper>
+      ) : employees.length > 0 && (
         <Paper sx={{ p: 2, overflow: "auto" }}>
           <Table>
             <TableHead>
@@ -122,7 +155,12 @@ export default function UnitMonthlyAttendance() {
 
             <TableBody>
               {employees.map((emp, idx) => (
-                <TableRow key={idx}>
+                <TableRow
+                  key={idx}
+                  sx={{
+                    "&:nth-of-type(odd)": { backgroundColor: "rgba(0, 0, 0, 0.015)" },
+                  }}
+                >
                   <TableCell><strong>{emp.name}</strong></TableCell>
 
                   {emp.attendance.map((mark, i) => (

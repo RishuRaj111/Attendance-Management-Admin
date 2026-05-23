@@ -26,7 +26,11 @@ export default function Login() {
 
   useEffect(() => {
     if (admin) {
-      navigate("/dashboard");
+      if (admin.role === 'supervisor') {
+        navigate("/supervisor/dashboard");
+      } else {
+        navigate("/dashboard");
+      }
     }
   }, [admin, navigate]);
 
@@ -68,7 +72,7 @@ export default function Login() {
           }}
         >
           <Typography variant="h4" fontWeight={700} mb={2}>
-            Admin Login
+            Login
           </Typography>
 
           <Typography variant="body2" color="text.secondary" mb={3}>

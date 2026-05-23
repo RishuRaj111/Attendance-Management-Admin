@@ -22,6 +22,8 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("admin", JSON.stringify(res.data.user));
       console.log("Login successful:", res.data.token);
 
+      // We still use 'admin' state variable name for now to avoid refactoring entire app, 
+      // but it now holds { ..., role: 'admin' | 'supervisor', units: [...] }
       setAdmin(res.data.user);
       return { success: true };
     } catch (err) {
@@ -39,7 +41,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ admin, login, logout }}>
+    <AuthContext.Provider value={{ admin, login, logout, user: admin }}>
       {children}
     </AuthContext.Provider>
   );

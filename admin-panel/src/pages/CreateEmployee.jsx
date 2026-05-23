@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Box,
   Paper,
@@ -8,6 +8,9 @@ import {
   Typography,
   Alert,
   MenuItem,
+  Stack,
+  Chip,
+  Divider,
 } from "@mui/material";
 import axiosInstance from "../api/axiosInstance";
 import { useNavigate } from "react-router-dom";
@@ -21,7 +24,8 @@ export default function CreateEmployee() {
     emp_code: "",
     phone: "",
     password: "",
-    role: "Employee",
+    role: "employee",
+    join_date: new Date().toISOString().split("T")[0],
     unit_name: "",
     unit_code: "",
     latitude: "",
@@ -32,6 +36,36 @@ export default function CreateEmployee() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [success, setSuccess] = useState(false);
+  const [units, setUnits] = useState([]);
+
+  useEffect(() => {
+    const fetchUnits = async () => {
+      try {
+        const res = await axiosInstance.get("/api/admin/units");
+        setUnits(res.data.units || []);
+      } catch (err) {
+        console.error("Failed to load units", err);
+      }
+    };
+    fetchUnits();
+  }, []);
+
+  const handleUnitChange = (e) => {
+    const selectedCode = e.target.value;
+    const selectedUnit = units.find(u => u.code === selectedCode);
+
+    if (selectedUnit) {
+      setForm({
+        ...form,
+        unit_name: selectedUnit.name,
+        unit_code: selectedUnit.code,
+        latitude: selectedUnit.latitude,
+        longitude: selectedUnit.longitude
+      });
+    } else {
+      setForm({ ...form, unit_code: selectedCode });
+    }
+  };
 
   const handleChange = (field, value) => {
     setForm({ ...form, [field]: value });
@@ -42,8 +76,8 @@ export default function CreateEmployee() {
     setSuccess(false);
 
     // basic validation
-    if (!form.name || !form.email || !form.phone || !form.password) {
-      return setErrorMsg("Please fill all required fields.");
+    if (!form.name || !form.email || !form.phone || !form.password || !form.unit_name) {
+      return setErrorMsg("Please fill all required fields, including Unit.");
     }
 
     setLoading(true);
@@ -69,15 +103,26 @@ export default function CreateEmployee() {
 
   return (
     <Box>
-      <Typography variant="h5" mb={3}>
-        Register New Employee
-      </Typography>
+      <Stack spacing={1} mb={3}>
+        <Typography variant="h5">Register New Employee</Typography>
+        <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Chip label="Employee onboarding" color="primary" variant="outlined" />
+          <Chip label="Attendance ready" variant="outlined" />
+          <Chip label="Unit linked" variant="outlined" />
+        </Stack>
+      </Stack>
 
       <Paper sx={{ p: 3 }}>
-        {errorMsg && <Alert severity="error">{errorMsg}</Alert>}
-        {success && <Alert severity="success">Employee registered successfully!</Alert>}
+        <Typography variant="body2" color="text.secondary">
+          Create a new employee record and bind it to a unit location in one step.
+        </Typography>
 
-        <Grid container spacing={2} mt={1}>
+        <Divider sx={{ my: 2 }} />
+
+        {errorMsg && <Alert severity="error" sx={{ mb: 2 }}>{errorMsg}</Alert>}
+        {success && <Alert severity="success" sx={{ mb: 2 }}>Employee registered successfully!</Alert>}
+
+        <Grid container spacing={2}>
 
           {/* NAME */}
           <Grid item xs={12} md={6}>
@@ -102,7 +147,7 @@ export default function CreateEmployee() {
             />
           </Grid>
 
-            {/* EMPLOYEE CODE */}
+          {/* EMPLOYEE CODE */}
           <Grid item xs={12} md={6}>
             <TextField
               label="Employee Code"
@@ -144,48 +189,67 @@ export default function CreateEmployee() {
               value={form.role}
               onChange={(e) => handleChange("role", e.target.value)}
             >
-              <MenuItem value="Employee">Employee</MenuItem>
-              <MenuItem value="Admin">Admin</MenuItem>
+              <MenuItem value="employee">Employee</MenuItem>
+              <MenuItem value="supervisor">Supervisor</MenuItem>
+              <MenuItem value="admin">Admin</MenuItem>
             </TextField>
           </Grid>
 
-          {/* UNIT NAME */}
+          {/* JOIN DATE */}
           <Grid item xs={12} md={6}>
             <TextField
-              label="Unit Name"
+              label="Join Date"
+              type="date"
               fullWidth
-              value={form.unit_name}
-              onChange={(e) => handleChange("unit_name", e.target.value)}
+              InputLabelProps={{ shrink: true }}
+              value={form.join_date}
+              onChange={(e) => handleChange("join_date", e.target.value)}
             />
           </Grid>
 
-          {/* UNIT CODE */}
+          {/* UNIT SELECTION */}
+          <Grid item xs={12} md={6}>
+            <TextField
+              select
+              label="Select Unit Code"
+              fullWidth
+              required
+              value={form.unit_code}
+              onChange={handleUnitChange}
+            >
+              {units.map(u => (
+                <MenuItem key={u.id} value={u.code}>{u.code} ({u.name})</MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+
+          {/* UNIT CODE (Read Only) */}
           <Grid item xs={12} md={6}>
             <TextField
               label="Unit Code"
               fullWidth
+              disabled
               value={form.unit_code}
-              onChange={(e) => handleChange("unit_code", e.target.value)}
             />
           </Grid>
 
-          {/* LATITUDE */}
+          {/* LATITUDE (Read Only) */}
           <Grid item xs={12} md={6}>
             <TextField
               label="Latitude"
               fullWidth
+              disabled
               value={form.latitude}
-              onChange={(e) => handleChange("latitude", e.target.value)}
             />
           </Grid>
 
-          {/* LONGITUDE */}
+          {/* LONGITUDE (Read Only) */}
           <Grid item xs={12} md={6}>
             <TextField
               label="Longitude"
               fullWidth
+              disabled
               value={form.longitude}
-              onChange={(e) => handleChange("longitude", e.target.value)}
             />
           </Grid>
 

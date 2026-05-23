@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { Box, TextField, Button, Grid, Typography } from "@mui/material";
 import axiosInstance from "../../api/axiosInstance";
 
-export default function EmployeeDetailsForm({ employee, refresh }) {
+export default function EmployeeDetailsForm({ employee, refresh, readOnly = false }) {
   const [form, setForm] = useState(employee);
   const [saving, setSaving] = useState(false);
 
@@ -23,12 +23,12 @@ export default function EmployeeDetailsForm({ employee, refresh }) {
   };
 
   const excludeFields = [
-  "id",
-  "createdAt",
-  "updatedAt",
-  "password",
-  "device_id",
-];
+    "id",
+    "createdAt",
+    "updatedAt",
+    "password",
+    "device_id",
+  ];
 
 
   return (
@@ -39,29 +39,37 @@ export default function EmployeeDetailsForm({ employee, refresh }) {
 
       <Grid container spacing={2}>
         {Object.keys(form)
-        .filter((key) => !excludeFields.includes(key))
-        .map((key) => (
-          typeof form[key] !== "object" && (
-            <Grid item xs={12} md={6} key={key}>
-              <TextField
-                label={key.replace(/_/g, " ").toUpperCase()}
-                fullWidth
-                value={form[key] ?? ""}
-                onChange={(e) => handleChange(key, e.target.value)}
-              />
-            </Grid>
-          )
-        ))}
+          .filter((key) => !excludeFields.includes(key))
+          .map((key) => (
+            typeof form[key] !== "object" && (
+              <Grid item xs={12} md={6} key={key}>
+                <TextField
+                  label={key.replace(/_/g, " ").toUpperCase()}
+                  fullWidth
+                  type={key.includes("date") ? "date" : "text"}
+                  InputLabelProps={key.includes("date") ? { shrink: true } : undefined}
+                  value={form[key] ?? ""}
+                  onChange={(e) => handleChange(key, e.target.value)}
+                  disabled={readOnly}
+                  InputProps={{
+                    readOnly: readOnly
+                  }}
+                />
+              </Grid>
+            )
+          ))}
       </Grid>
 
-      <Button
-        variant="contained"
-        sx={{ mt: 3 }}
-        onClick={saveChanges}
-        disabled={saving}
-      >
-        {saving ? "Saving..." : "Save Changes"}
-      </Button>
+      {!readOnly && (
+        <Button
+          variant="contained"
+          sx={{ mt: 3 }}
+          onClick={saveChanges}
+          disabled={saving}
+        >
+          {saving ? "Saving..." : "Save Changes"}
+        </Button>
+      )}
     </Box>
   );
 }

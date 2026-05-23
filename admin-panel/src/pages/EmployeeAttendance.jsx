@@ -1,6 +1,6 @@
 // src/pages/EmployeeAttendance.jsx
 import React, { useEffect, useState } from "react";
-import { Box, Paper, Typography, CircularProgress, Button } from "@mui/material";
+import { Box, Chip, CircularProgress, Paper, Stack, Typography } from "@mui/material";
 import { useParams } from "react-router-dom";
 import axiosInstance from "../api/axiosInstance";
 
@@ -53,13 +53,20 @@ export default function EmployeeAttendance() {
 
   return (
     <Box>
-      <Typography variant="h5" mb={2}>
-        Attendance – {employee.name} (ID #{employee.id})
-      </Typography>
-
-      <Typography variant="body1" mb={3}>
-        Unit: {employee.unit_name} ({employee.unit_code})
-      </Typography>
+      <Paper sx={{ p: 3, mb: 3 }}>
+        <Stack spacing={1}>
+          <Typography variant="h5">
+            Attendance - {employee.name} (ID #{employee.id})
+          </Typography>
+          <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Chip label={`Unit: ${employee.unit_name} (${employee.unit_code})`} color="primary" variant="outlined" />
+            <Chip label={`${monthYear.month}/${monthYear.year}`} variant="outlined" />
+          </Stack>
+          <Typography variant="body2" color="text.secondary">
+            Review the month, summary, and day-by-day attendance below.
+          </Typography>
+        </Stack>
+      </Paper>
 
       <Paper sx={{ p: 2, mb: 3 }}>
         <AttendanceMonthSelector monthYear={monthYear} setMonthYear={setMonthYear} />
